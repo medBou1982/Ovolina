@@ -31,6 +31,14 @@ if ($Domaine -eq 'ip') {
     }
     if ($d -ne $Domaine -and $dns -and $dns -eq $ip) { $adresses += $d }
   }
+  # Le port 443 doit être libre (ou déjà tenu par Caddy) : sinon Caddy ne démarrerait pas du tout
+  foreach ($c in @(Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue)) {
+    $proc = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue
+    if ($proc.ProcessName -ne 'caddy') {
+      $nom = if ($c.OwningProcess -eq 4) { 'System (HTTP.sys : IIS, WinRM HTTPS, passerelle Bureau à distance, SSTP…)' } else { "$($proc.ProcessName) (PID $($c.OwningProcess))" }
+      throw "Le port 443 est déjà utilisé par : $nom. Libérez-le, puis relancez. Rien n'a été modifié."
+    }
+  }
   $options = if ($Email) { "{`n`temail $Email`n}`n" } else { '' }
   # Quelqu'un qui tape l'adresse IP est renvoyé vers le domaine
   $redirection = ":80 {`n`tredir https://$Domaine{uri} permanent`n}"
@@ -45,7 +53,18 @@ if ($LASTEXITCODE -ne 0) {
   Copy-Item "$caddyfile.precedent" $caddyfile -Force
   throw 'Configuration refusée par Caddy : l''ancienne est remise en place.'
 }
-Restart-Service ovolina-caddy
+Restart-Service ovolina-caddy -Force
+# Vérifie que Caddy tourne vraiment ; sinon on remet l'ancienne configuration pour ne pas couper le site
+$ok = $false
+for ($i = 0; $i -lt 10 -and -not $ok; $i++) {
+  Start-Sleep -Seconds 2
+  $ok = [bool](Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue | Where-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -eq 'caddy' })
+}
+if (-not $ok) {
+  if (Test-Path "$caddyfile.precedent") { Copy-Item "$caddyfile.precedent" $caddyfile -Force; Restart-Service ovolina-caddy -Force }
+  $err = Get-Content (Join-Path $Racine 'journaux\ovolina-caddy-service.err.log') -Tail 30 -ErrorAction SilentlyContinue | Select-String '"level":"error"' | Select-Object -Last 1
+  throw "Caddy n'a pas démarré avec la nouvelle configuration : l'ancienne est remise en place. Détail : $err"
+}
 Write-Host ''
 Write-Host "Domaine relié : $adresse" -ForegroundColor Green
 Write-Host '  Le certificat HTTPS est obtenu automatiquement dans la minute (et renouvelé tout seul).'
