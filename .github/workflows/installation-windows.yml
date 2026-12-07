@@ -109,7 +109,20 @@ jobs:
           $redir = curl.exe -s -o NUL -w '%{http_code} %{redirect_url}' http://127.0.0.1/produits
           Write-Host "http://127.0.0.1/produits : $redir"
           if ($code -ne '200' -or $redir -notmatch '^30[18] https://localhost/produits') { exit 1 }
-          & C:\Ovolina\site\deploy\windows\lier-domaine.ps1 -Domaine ip
+          # Autres sites relayés par Caddy (ex. application IIS) : ici relais.localhost vers Node
+          & C:\Ovolina\site\deploy\windows\lier-domaine.ps1 -Domaine localhost -SansVerificationDns -AutresSites relais.localhost -VersAutresSites http://127.0.0.1:4000
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Sleep -Seconds 5
+          $r1 = curl.exe -sk -o NUL -w '%{http_code}' --resolve relais.localhost:443:127.0.0.1 https://relais.localhost/api/site
+          $r2 = curl.exe -s -o NUL -w '%{http_code} %{redirect_url}' --resolve relais.localhost:80:127.0.0.1 http://relais.localhost/x
+          $r3 = curl.exe -sk -o NUL -w '%{http_code}' https://localhost/api/site
+          Write-Host "relais https : $r1 ; relais http : $r2 ; domaine principal : $r3"
+          if ($r1 -ne '200' -or $r2 -notmatch '^30[18] https://relais.localhost/x' -or $r3 -ne '200') { exit 1 }
+          # Relance sans paramètre : le relais mémorisé est conservé
+          & C:\Ovolina\site\deploy\windows\lier-domaine.ps1 -Domaine localhost -SansVerificationDns
+          Start-Sleep -Seconds 5
+          if ((curl.exe -sk -o NUL -w '%{http_code}' --resolve relais.localhost:443:127.0.0.1 https://relais.localhost/api/site) -ne '200') { Write-Host '::error::Relais non conservé'; exit 1 }
+          & C:\Ovolina\site\deploy\windows\lier-domaine.ps1 -Domaine ip -AutresSites aucun
           Start-Sleep -Seconds 5
           (Invoke-WebRequest http://127.0.0.1/api/site -UseBasicParsing).StatusCode
 

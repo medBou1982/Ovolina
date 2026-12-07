@@ -2,12 +2,19 @@
    1. Chez votre fournisseur de domaine, faites pointer le domaine (enregistrement A) vers l'adresse IP de ce serveur.
    2. Dans PowerShell « en tant qu'administrateur » :
         & C:\Ovolina\site\deploy\windows\lier-domaine.ps1 -Domaine ovolina.tn -Email contact@ovolina.com
-   Pour revenir à l'accès par adresse IP : -Domaine ip #>
+   Pour revenir à l'accès par adresse IP : -Domaine ip
+
+   Autres sites du serveur (ex. applications IIS sur un autre port) servis aussi par le port 443 :
+        & ...\lier-domaine.ps1 -Domaine ovolina.tn -AutresSites erp.exemple.tn,console.exemple.tn -VersAutresSites https://127.0.0.1:8443
+   Ce réglage est mémorisé (caddy\autres-sites.txt) et repris aux lancements suivants. -AutresSites aucun pour l'enlever.
+   Ces sites reçoivent un certificat local : à utiliser derrière Cloudflare en mode SSL « Full ». #>
 param(
   [Parameter(Mandatory = $true)][string]$Domaine,
   [string]$Email,
   [string]$Racine = 'C:\Ovolina',
-  [switch]$SansVerificationDns
+  [switch]$SansVerificationDns,
+  [string[]]$AutresSites,
+  [string]$VersAutresSites
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -18,8 +25,35 @@ function Ecrire($chemin, $texte) { [IO.File]::WriteAllText($chemin, $texte, (New
 $Domaine = $Domaine.Trim().ToLower() -replace '^https?://', '' -replace '^www\.', '' -replace '/.*$', ''
 $modele = Get-Content (Join-Path $SITE 'deploy\windows\Caddyfile.modele') -Raw
 
+# --- Autres sites relayés (mémorisés dans caddy\autres-sites.txt) ---
+$fichierAutres = Join-Path $Racine 'caddy\autres-sites.txt'
+$fichierEmail = Join-Path $Racine 'caddy\email.txt'
+if ($AutresSites -and ($AutresSites -join '') -match '^\s*aucun\s*$') {
+  Remove-Item $fichierAutres -Force -ErrorAction SilentlyContinue; $AutresSites = @()
+} elseif ($AutresSites) {
+  $AutresSites = @($AutresSites | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { $_.Trim().ToLower() -replace '^https?://', '' -replace '/.*$', '' })
+  if (-not $VersAutresSites) { throw 'Indiquez aussi -VersAutresSites (ex. https://127.0.0.1:8443).' }
+  if ($VersAutresSites -notmatch '^https?://[^/\s]+$') { throw "-VersAutresSites invalide : « $VersAutresSites » (attendu : https://127.0.0.1:8443)." }
+  Ecrire $fichierAutres (($AutresSites -join ',') + "`n" + $VersAutresSites + "`n")
+} elseif (Test-Path $fichierAutres) {
+  $l = @(Get-Content $fichierAutres | Where-Object { $_.Trim() })
+  $AutresSites = @($l[0] -split ','); $VersAutresSites = $l[1].Trim()
+}
+$blocAutres = ''
+if ($AutresSites) {
+  $transport = if ($VersAutresSites -like 'https:*') { " {`n`t`ttransport http {`n`t`t`ttls_insecure_skip_verify`n`t`t}`n`t}" } else { '' }
+  $blocAutres = "`n# Autres sites du serveur, relayés tels quels (certificat local, pour Cloudflare en mode Full)`n" +
+    "$($AutresSites -join ', ') {`n`ttls internal`n`treverse_proxy $VersAutresSites$transport`n}`n" +
+    "$(($AutresSites | ForEach-Object { "http://$_" }) -join ', ') {`n`tredir https://{host}{uri} permanent`n}`n"
+}
+if ($Email) { Ecrire $fichierEmail $Email } elseif (Test-Path $fichierEmail) { $Email = (Get-Content $fichierEmail -Raw).Trim() }
+$global = @()
+if ($Email) { $global += "`temail $Email" }
+if ($AutresSites) { $global += "`tskip_install_trust" }
+$options = if ($global) { "{`n$($global -join "`n")`n}`n" } else { '' }
+
 if ($Domaine -eq 'ip') {
-  $texte = $modele.Replace('__ADRESSES__', ':80').Replace('__OPTIONS__', '').Replace('__REDIRECTION__', '')
+  $texte = $modele.Replace('__ADRESSES__', ':80').Replace('__OPTIONS__', $options).Replace('__REDIRECTION__', '')
   $adresse = 'http://<adresse IP du serveur>'
 } else {
   $ip = try { Invoke-RestMethod 'https://api.ipify.org' -UseBasicParsing -TimeoutSec 5 } catch { $null }
@@ -31,6 +65,15 @@ if ($Domaine -eq 'ip') {
     }
     if ($d -ne $Domaine -and $dns -and $dns -eq $ip) { $adresses += $d }
   }
+  # Quelqu'un qui tape l'adresse IP est renvoyé vers le domaine
+  $redirection = ":80 {`n`tredir https://$Domaine{uri} permanent`n}"
+  $texte = $modele.Replace('__ADRESSES__', ($adresses -join ', ')).Replace('__OPTIONS__', $options).Replace('__REDIRECTION__', $redirection)
+  $adresse = "https://$Domaine"
+}
+
+$texte = $texte.TrimEnd() + "`n" + $blocAutres
+
+if ($Domaine -ne 'ip' -or $AutresSites) {
   # Le port 443 doit être libre (ou déjà tenu par Caddy) : sinon Caddy ne démarrerait pas du tout
   foreach ($c in @(Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue)) {
     $proc = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue
@@ -39,11 +82,6 @@ if ($Domaine -eq 'ip') {
       throw "Le port 443 est déjà utilisé par : $nom. Libérez-le, puis relancez. Rien n'a été modifié."
     }
   }
-  $options = if ($Email) { "{`n`temail $Email`n}`n" } else { '' }
-  # Quelqu'un qui tape l'adresse IP est renvoyé vers le domaine
-  $redirection = ":80 {`n`tredir https://$Domaine{uri} permanent`n}"
-  $texte = $modele.Replace('__ADRESSES__', ($adresses -join ', ')).Replace('__OPTIONS__', $options).Replace('__REDIRECTION__', $redirection)
-  $adresse = "https://$Domaine"
 }
 
 Copy-Item $caddyfile "$caddyfile.precedent" -Force -ErrorAction SilentlyContinue
@@ -68,3 +106,4 @@ if (-not $ok) {
 Write-Host ''
 Write-Host "Domaine relié : $adresse" -ForegroundColor Green
 Write-Host '  Le certificat HTTPS est obtenu automatiquement dans la minute (et renouvelé tout seul).'
+if ($AutresSites) { Write-Host "  Autres sites relayés vers $VersAutresSites : $($AutresSites -join ', ')" -ForegroundColor Green }
