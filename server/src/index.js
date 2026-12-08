@@ -8,6 +8,7 @@ import adminRoutes from './routes/admin.js';
 import { UPLOAD_DIR } from './utils.js';
 import { pool } from './db.js';
 import { preparerBase } from './infosSite.js';
+import { modeConstruction } from './construction.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, '..', '..', 'client', 'dist');
@@ -16,6 +17,9 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' }));
+
+// Page « en construction » pour le public si CONSTRUCTION=1 (accès par /apercu/<APERCU_CLE>)
+app.use(modeConstruction());
 
 // Photos envoyées depuis l'admin
 // fallthrough: false = une photo absente renvoie une vraie erreur 404 (et non la page d'accueil)

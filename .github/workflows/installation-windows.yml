@@ -99,6 +99,21 @@ jobs:
           if (-not $r.token) { exit 1 }
           Write-Host 'Nouveau mot de passe accepté : ok'
 
+      - name: Site en construction (Windows)
+        shell: powershell
+        run: |
+          & C:\Ovolina\site\deploy\windows\construction.ps1 -Activer
+          if ($LASTEXITCODE) { exit 1 }
+          $cle = ((Get-Content C:\Ovolina\site\server\.env) -match '^APERCU_CLE=' -replace '^APERCU_CLE=', '').Trim()
+          $p1 = curl.exe -s -o page.html -w '%{http_code}' http://127.0.0.1/
+          $attente = (Get-Content page.html -Raw -Encoding UTF8) -match 'arrive bient'
+          $p2 = curl.exe -s -c cj.txt -o NUL -w '%{http_code}' "http://127.0.0.1/apercu/$cle"
+          $p3 = curl.exe -s -b cj.txt -o NUL -w '%{http_code}' http://127.0.0.1/api/site
+          Write-Host "public : $p1 (page d'attente : $attente) ; lien : $p2 ; API avec lien : $p3"
+          if ($p1 -ne '503' -or -not $attente -or $p2 -ne '302' -or $p3 -ne '200') { exit 1 }
+          & C:\Ovolina\site\deploy\windows\construction.ps1 -Desactiver
+          if ((curl.exe -s -o NUL -w '%{http_code}' http://127.0.0.1/api/site) -ne '200') { Write-Host '::error::Site non rouvert'; exit 1 }
+
       - name: Liaison d'un domaine en HTTPS (localhost, certificat local)
         shell: powershell
         run: |

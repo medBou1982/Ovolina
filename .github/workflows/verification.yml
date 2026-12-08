@@ -65,9 +65,28 @@ jobs:
             -d '{"email":"second@ovolina.test","motDePasse":"ChangeEnSuite42"}' http://127.0.0.1:4000/api/auth/login)
           echo "Connexion avec le nouveau mot de passe : $code"; [ "$code" = 200 ]
 
+      - name: Mode « en construction » (page d'attente + lien secret)
+        run: |
+          cd server && CONSTRUCTION=1 APERCU_CLE=cle-de-test-123456 PORT=4001 nohup node src/index.js > ../construction.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:4001/logo.png && break; sleep 1; done
+          U=http://127.0.0.1:4001; J=$(mktemp); ko=0
+          t() { if [ "$2" = "$3" ]; then echo "  ✔ $1"; else echo "  ✖ $1 (obtenu : $2, attendu : $3)"; echo "::error title=Construction::$1 ($2 au lieu de $3)"; ko=1; fi; }
+          t "accueil public = page d'attente 503" "$(curl -s -o /tmp/p -w '%{http_code}' $U/)$(grep -c 'arrive bientôt' /tmp/p)" "5031"
+          t "page interne publique = page d'attente" "$(curl -s -o /dev/null -w '%{http_code}' $U/recettes/chakchouka)" "503"
+          t "API publique fermée" "$(curl -s -o /dev/null -w '%{http_code}' $U/api/site)" "503"
+          t "admin fermé" "$(curl -s -o /dev/null -w '%{http_code}' $U/admin)" "503"
+          t "logo accessible (pour la page d'attente)" "$(curl -s -o /dev/null -w '%{http_code}' $U/logo.png)" "200"
+          t "mauvaise clé refusée" "$(curl -s -c $J -o /dev/null -w '%{http_code}' $U/apercu/mauvaise-cle-123456)" "503"
+          t "bonne clé : redirection vers l'accueil" "$(curl -s -c $J -o /dev/null -w '%{http_code} %{redirect_url}' $U/apercu/cle-de-test-123456)" "302 $U/"
+          t "avec le lien : vrai site" "$(curl -s -b $J -o /tmp/p -w '%{http_code}' $U/)$(grep -c 'id=\"splash\"' /tmp/p)" "2001"
+          t "avec le lien : API ouverte" "$(curl -s -b $J -o /dev/null -w '%{http_code}' $U/api/site)" "200"
+          t "avec le lien : admin ouvert" "$(curl -s -b $J -o /dev/null -w '%{http_code}' $U/admin)" "200"
+          kill %1 2>/dev/null || true
+          [ $ko = 0 ]
+
       - name: Journal du serveur
         if: always()
-        run: cat serveur.log || true
+        run: cat serveur.log construction.log || true
 
       - name: Scripts de déploiement (syntaxe)
         run: |
