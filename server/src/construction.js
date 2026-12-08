@@ -47,7 +47,7 @@ function page({ email, telephone }) {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=DM+Sans:wght@400;500&family=Caveat:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=DM+Sans:wght@400;500&display=swap">
 <style>
   *{box-sizing:border-box;margin:0}
   body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;
@@ -56,8 +56,7 @@ function page({ email, telephone }) {
   .carte{width:100%;max-width:560px;background:#fff;border-radius:28px;padding:44px 32px 36px;text-align:center;
     box-shadow:0 24px 70px rgba(0,74,39,.22);animation:entree .8s cubic-bezier(.3,1.4,.5,1) both}
   .oeuf{width:64px;height:78px;margin:0 auto 14px;animation:balance 3s ease-in-out infinite;transform-origin:50% 90%}
-  img.logo{width:200px;max-width:70%;height:auto;display:block;margin:0 auto 8px}
-  .slogan{font-family:'Caveat',cursive;font-size:30px;color:#004A27;margin-bottom:22px}
+  img.logo{width:200px;max-width:70%;height:auto;display:block;margin:0 auto 22px}
   h1{font-family:'Outfit',sans-serif;font-weight:800;font-size:clamp(24px,5vw,32px);color:#004A27;line-height:1.2;margin-bottom:12px}
   p{font-size:17px;line-height:1.6;color:#4a5a4f}
   .barre{height:10px;border-radius:10px;background:#f3efe0;overflow:hidden;margin:26px auto 28px;max-width:320px}
@@ -75,7 +74,6 @@ function page({ email, telephone }) {
   <main class="carte">
     <svg class="oeuf" viewBox="0 0 64 78" aria-hidden="true"><ellipse cx="32" cy="42" rx="28" ry="34" fill="#FFF8E7" stroke="#F8C800" stroke-width="4"/><ellipse cx="22" cy="30" rx="6" ry="10" fill="#fff"/></svg>
     <img class="logo" src="/logo.png" alt="Ovolina">
-    <div class="slogan">Bien sûr Bnina !</div>
     <h1>Notre nouveau site arrive bientôt</h1>
     <p>Nous préparons un tout nouvel espace pour vous présenter nos œufs, nos recettes et nos actualités.</p>
     <div class="barre"><span></span></div>
