@@ -390,3 +390,12 @@ button, input, select, textarea { font: inherit; }
 .recadrage-boutons .btn-petit { min-height: 36px; font-size: 13px; }
 @media (max-width: 560px) { .recadrage-boutons { padding-left: 0; } .recadrage-label { width: 100%; } }
 .recadrage-actions { display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--bord); padding-top: 16px; }
+
+/* Partage sur les réseaux sociaux */
+.partage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; position: relative; }
+.partage-titre { font-weight: 700; color: var(--vert); margin-right: 4px; }
+.partage-bouton { width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--c); color: var(--c); background: #fff; cursor: pointer; padding: 0;
+  transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), background .2s, color .2s; }
+.partage-bouton:hover, .partage-bouton:focus-visible { background: var(--c); color: #fff; transform: translateY(-3px) scale(1.06); }
+.partage-copie { font-size: 14px; font-weight: 500; color: var(--vert); background: var(--fond); padding: 6px 12px; border-radius: 999px; }

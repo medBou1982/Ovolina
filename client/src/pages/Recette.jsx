@@ -6,6 +6,7 @@ import { Revele } from '../components/Decor.jsx';
 import { Banniere, Oeuf, Icone } from '../components/Elements.jsx';
 import Introuvable from './Introuvable.jsx';
 import VideoRecette from '../components/VideoRecette.jsx';
+import Partage from '../components/Partage.jsx';
 
 export default function Recette() {
   const { slug } = useParams();
@@ -64,6 +65,7 @@ export default function Recette() {
               {r.personnes ? <span>{Icone.personnes()}{r.personnes} personne{r.personnes > 1 ? 's' : ''}</span> : null}
               <span>{Icone.niveau()}{r.difficulte}</span>
             </div>
+            <Partage titre={r.titre} image={r.image} />
           </div>
         </div>
       </section>

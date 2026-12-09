@@ -10,6 +10,7 @@ import { pool } from './db.js';
 import { preparerBase } from './infosSite.js';
 import { modeConstruction } from './construction.js';
 import referencement from './referencement.js';
+import { pageAvecApercu } from './apercuLiens.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, '..', '..', 'client', 'dist');
@@ -42,9 +43,12 @@ if (fs.existsSync(CLIENT_DIST)) {
   // Logo, icône et photos du site : 30 jours
   app.use(express.static(CLIENT_DIST, { index: false, maxAge: '30d' }));
   // index.html jamais mis en cache : les visiteurs reçoivent toujours la dernière version du site
-  app.get('*', (req, res) => {
-    res.set('Cache-Control', 'no-cache');
-    res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+  // (avec le titre, le résumé et la photo de la page, pour l'aperçu des liens partagés sur les réseaux sociaux)
+  app.get('*', async (req, res, next) => {
+    try {
+      res.set('Cache-Control', 'no-cache');
+      res.type('html').send(await pageAvecApercu(req, path.join(CLIENT_DIST, 'index.html')));
+    } catch (e) { next(e); }
   });
 }
 

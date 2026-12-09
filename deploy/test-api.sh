@@ -94,6 +94,8 @@ verifier "photo du conditionnement supprimée aussi" egal "$(code "$URL$IMGV")" 
 echo "Pages du site compilé"
 verifier "accueil (HTML + écran de démarrage)" egal "$(code "$URL/"; corps | grep -c 'id="splash"')" "2001"
 verifier "page interne servie par le routeur React" egal "$(code "$URL/recettes/chakchouka")" 200
+verifier "aperçu des liens partagés : titre de la recette" egal "$(code "$URL/recettes/chakchouka"; corps | grep -c 'og:title" content="Chakchouka')" "2001"
+verifier "aperçu des liens partagés : photo en adresse complète" bash -c "curl -s '$URL/recettes/chakchouka' | grep -q 'og:image\" content=\"http'"
 ASSET=$(curl -s "$URL/" | grep -o '/assets/[^"]*\.js' | head -1)
 verifier "fichiers compilés mis en cache 1 an" bash -c "curl -sI '$URL$ASSET' | grep -qi 'max-age=31536000'"
 verifier "index.html jamais en cache" bash -c "curl -sI '$URL/' | grep -qi 'no-cache'"
