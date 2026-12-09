@@ -9,6 +9,7 @@ import { UPLOAD_DIR } from './utils.js';
 import { pool } from './db.js';
 import { preparerBase } from './infosSite.js';
 import { modeConstruction } from './construction.js';
+import referencement from './referencement.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, '..', '..', 'client', 'dist');
@@ -21,9 +22,13 @@ app.use(express.json({ limit: '100kb' }));
 // Page « en construction » pour le public si CONSTRUCTION=1 (accès par /apercu/<APERCU_CLE>)
 app.use(modeConstruction());
 
+// robots.txt et sitemap.xml
+app.use(referencement);
+
 // Photos envoyées depuis l'admin
 // fallthrough: false = une photo absente renvoie une vraie erreur 404 (et non la page d'accueil)
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: false }));
+// Noms de fichiers uniques (date + aléatoire) : une photo remplacée a toujours un nouveau nom, on peut la garder 1 an
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '1y', immutable: true, fallthrough: false }));
 
 // API
 app.use('/api', publicRoutes);
@@ -34,7 +39,8 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue' }))
 if (fs.existsSync(CLIENT_DIST)) {
   // Fichiers compilés par Vite (leur nom change à chaque version) : gardés 1 an par le navigateur
   app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { maxAge: '1y', immutable: true, fallthrough: false }));
-  app.use(express.static(CLIENT_DIST, { index: false, maxAge: '1d' }));
+  // Logo, icône et photos du site : 30 jours
+  app.use(express.static(CLIENT_DIST, { index: false, maxAge: '30d' }));
   // index.html jamais mis en cache : les visiteurs reçoivent toujours la dernière version du site
   app.get('*', (req, res) => {
     res.set('Cache-Control', 'no-cache');

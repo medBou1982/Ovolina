@@ -30,7 +30,7 @@ export default function Accueil() {
   return (
     <>
       <section className="heros">
-        <div className="heros-fond" style={{ backgroundImage: 'url(/images/heros.jpg)' }} aria-hidden="true" />
+        <div className="heros-fond" style={{ backgroundImage: 'url(/images/heros.webp)' }} aria-hidden="true" />
         <OeufsFlottants />
         <Vague position="haut" />
         <div className="heros-contenu">
@@ -53,7 +53,7 @@ export default function Accueil() {
             <Revele sens="gauche" className="forme-organique">
               <div className="soleil soleil-anime" />
               <Traits style={{ position: 'absolute', top: 0, left: 0 }} />
-              <div className="photo respire" style={{ backgroundImage: 'url(/images/apropos.jpg)' }} role="img" aria-label="Élevage Ovolina" />
+              <div className="photo respire" style={{ backgroundImage: 'url(/images/apropos.webp)' }} role="img" aria-label="Élevage Ovolina" />
               <BadgeTournant style={{ right: '2%', bottom: '2%' }} />
             </Revele>
             <div className="texte-bloc">

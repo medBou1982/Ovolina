@@ -65,6 +65,17 @@ jobs:
             -d '{"email":"second@ovolina.test","motDePasse":"ChangeEnSuite42"}' http://127.0.0.1:4000/api/auth/login)
           echo "Connexion avec le nouveau mot de passe : $code"; [ "$code" = 200 ]
 
+      - name: Référencement (robots.txt et sitemap.xml)
+        run: |
+          U=http://127.0.0.1:4000
+          curl -s -D /tmp/h $U/robots.txt -o /tmp/r; cat /tmp/r
+          grep -qi '^content-type: text/plain' /tmp/h
+          grep -q '^User-agent: \*' /tmp/r && grep -q '^Sitemap: http://127.0.0.1:4000/sitemap.xml' /tmp/r && ! grep -q '<html' /tmp/r
+          curl -s $U/sitemap.xml -o /tmp/s; head -5 /tmp/s
+          python3 -c "import xml.dom.minidom,sys; d=xml.dom.minidom.parse('/tmp/s'); n=len(d.getElementsByTagName('url')); print(n,'pages'); sys.exit(0 if n>=10 else 1)"
+          grep -q '/produits/jaune-orange' /tmp/s && grep -q '/recettes/chakchouka' /tmp/s
+          curl -sI $U/images/heros.webp | grep -qi 'max-age=2592000'
+
       - name: Mode « en construction » (page d'attente + lien secret)
         run: |
           cd server && CONSTRUCTION=1 APERCU_CLE=cle-de-test-123456 PORT=4001 nohup node src/index.js > ../construction.log 2>&1 &
@@ -75,6 +86,7 @@ jobs:
           t "page interne publique = page d'attente" "$(curl -s -o /dev/null -w '%{http_code}' $U/recettes/chakchouka)" "503"
           t "API publique fermée" "$(curl -s -o /dev/null -w '%{http_code}' $U/api/site)" "503"
           t "admin fermé" "$(curl -s -o /dev/null -w '%{http_code}' $U/admin)" "503"
+          t "robots.txt : rien à explorer pendant la construction" "$(curl -s $U/robots.txt | grep -c '^Disallow: /$')" "1"
           t "logo accessible (pour la page d'attente)" "$(curl -s -o /dev/null -w '%{http_code}' $U/logo.png)" "200"
           t "mauvaise clé refusée" "$(curl -s -c $J -o /dev/null -w '%{http_code}' $U/apercu/mauvaise-cle-123456)" "503"
           t "bonne clé : redirection vers l'accueil" "$(curl -s -c $J -o /dev/null -w '%{http_code} %{redirect_url}' $U/apercu/cle-de-test-123456)" "302 $U/"

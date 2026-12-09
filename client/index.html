@@ -10,7 +10,9 @@
     <link rel="preload" href="/logo.png" as="image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Caveat:wght@700&display=swap" />
+    <!-- Polices chargées sans bloquer l'affichage de la page -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Caveat:wght@700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Caveat:wght@700&display=swap" /></noscript>
 
     <!-- Écran de démarrage : affiché une fois par visite, jamais dans l'administration -->
     <script>
@@ -19,6 +21,12 @@
         try { if (sessionStorage.getItem('ovolina_splash')) afficher = false; sessionStorage.setItem('ovolina_splash', '1'); } catch (e) {}
         document.documentElement.className += afficher ? ' avec-splash' : ' sans-splash';
         window.__debutSplash = Date.now();
+        // Accueil : la grande photo est demandée tout de suite (elle s'affiche plus vite)
+        if (location.pathname === '/') {
+          var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = '/images/heros.webp';
+          try { l.fetchPriority = 'high'; } catch (e) {}
+          document.head.appendChild(l);
+        }
       })();
     </script>
     <style>

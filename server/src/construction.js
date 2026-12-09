@@ -12,7 +12,7 @@ const COOKIE = 'ovolina_apercu';
 const DUREE = 30 * 24 * 3600; // secondes
 
 // Fichiers utilisés par la page d'attente elle-même
-const LIBRES = ['/logo.png', '/favicon.svg', '/images/'];
+const LIBRES = ['/logo.png', '/favicon.svg', '/images/', '/robots.txt'];
 
 const egal = (a, b) => {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
