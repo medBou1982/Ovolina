@@ -70,6 +70,9 @@
 .pied-bas .script { color: var(--jaune); font-size: 24px; }
 .pied-bas a { color: #B9D3C1; text-decoration: none; }
 .pied-bas a:hover { color: var(--jaune); }
+.pied-credit { display: inline-flex; align-items: center; gap: 8px; }
+.pied-credit img { height: 24px; width: auto; display: block; opacity: .9; transition: opacity .2s, transform .2s; }
+.pied-credit:hover img { opacity: 1; transform: translateY(-1px); }
 @media (max-width: 560px) { .pied-bas .conteneur { flex-direction: column; text-align: center; } }
 
 @media (prefers-reduced-motion: reduce) {

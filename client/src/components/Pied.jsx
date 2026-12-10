@@ -134,6 +134,9 @@ export default function Pied() {
             <span>© {new Date().getFullYear()} Ovolina. Tous droits réservés.</span>
             <span className="script">Bien sûr Bnina !</span>
             <Link to="/admin">Espace administration</Link>
+            <a href="https://myweb.tn" target="_blank" rel="noopener" className="pied-credit">
+              Développé par <img src="/images/myweb-logo-inverse.svg" alt="MyWeb" width="84" height="24" loading="lazy" />
+            </a>
           </div>
         </div>
       </div>
